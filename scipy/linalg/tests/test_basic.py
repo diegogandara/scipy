@@ -2664,6 +2664,21 @@ class TestLstsq:
         assert np.all(b_ref == b) != overwrite_b
         assert np.shares_memory(x, b) == overwrite_b
 
+    @pytest.mark.parametrize("lapack_driver", ["gelsd", "gelss", "gelsy"])
+    def test_default_cond_scales_with_shape(self, lapack_driver):
+        # The intercept equals the sum of the indicator columns, so the rank
+        # is one less than the number of columns (see also gh-16786).
+        rng = np.random.default_rng(1)
+        m, groups = 5000, 50
+        a = np.column_stack([np.ones(m),
+                             np.eye(groups)[rng.integers(0, groups, m)],
+                             rng.normal(size=(m, 3))])
+        b = a @ rng.normal(size=a.shape[1]) + rng.normal(size=m)
+        x, _, rank, _ = lstsq(a, b, lapack_driver=lapack_driver)
+        assert rank == a.shape[1] - 1
+        assert np.linalg.norm(x) < 1e3
+        assert_allclose(a.T @ (b - a @ x), 0, atol=1e-8)
+
 
 class TestPinv:
     def test_simple_real(self):
