@@ -2679,6 +2679,19 @@ class TestLstsq:
         assert np.linalg.norm(x) < 1e3
         assert_allclose(a.T @ (b - a @ x), 0, atol=1e-8)
 
+    @pytest.mark.parametrize("lapack_driver", ["gelsd", "gelss", "gelsy"])
+    def test_default_cond_keeps_real_columns(self, lapack_driver):
+        # With many rows in single precision, max(M, N) * eps is about 0.06 and
+        # would discard the second, well-determined column.
+        rng = np.random.default_rng(1)
+        u, v = rng.random((2, 500_000))
+        a = np.column_stack([u, 0.3*u + 0.1*v]).astype(np.float32)
+        x_ref = np.array([0.5, 2.0])
+        x, _, rank, _ = lstsq(a, (a @ x_ref).astype(np.float32),
+                              lapack_driver=lapack_driver)
+        assert rank == 2
+        assert_allclose(x, x_ref, rtol=1e-3)
+
 
 class TestPinv:
     def test_simple_real(self):

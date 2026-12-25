@@ -1295,8 +1295,8 @@ def lstsq(a, b, cond=None, overwrite_a=False, overwrite_b=False,
         Cutoff for 'small' singular values; used to determine effective
         rank of a. Singular values smaller than
         ``cond * largest_singular_value`` are considered zero.
-        Default is ``max(M, N) * eps``, where ``eps`` is the machine precision
-        of the working dtype.
+        Default is ``sqrt(M * N) * eps``, where ``eps`` is the machine
+        precision of the working dtype.
     overwrite_a : bool, optional
         Whether to overwrite data in `a` (may improve performance). Default is False.
         See :ref:`tutorial_linalg_overwrite` for details.
@@ -1474,7 +1474,7 @@ def lstsq(a, b, cond=None, overwrite_a=False, overwrite_b=False,
     ) # Only overwrite when overdetermined system, otherwise ldb will be > m
 
     if cond is None:
-        cond = max(m, n) * np.finfo(a1.dtype).eps
+        cond = np.sqrt(m * n) * np.finfo(a1.dtype).eps
     else:
         cond = float(cond)
 
